@@ -310,9 +310,11 @@ function tasteBox(p) {
 }
 function viewProfile(p) {
   const y = yieldText(p.ratio, S.dose);
-  const plumbed = p.low == null ? "" : `<p class="note"><b>Plumbed machines.</b> ${p.low < 2
-    ? `This profile asks for ${fmt(p.low)} bar early on. A plumbed machine cannot go below its line pressure, so that stage runs at line pressure and fills faster than designed.`
-    : `An early stage works at ${fmt(p.low)} bar. If your line pressure is higher, the stage ends at once. A regulator set to about 2 bar fixes this.`}</p>`;
+  const plumbed = p.low == null ? "" : `<p class="note"><b>Plumbed machines.</b> ${p.low < 1
+    ? `This profile works at ${fmt(p.low)} bar. A plumbed machine cannot go below its line pressure, so it is best in tank mode, or with the regulator at about 1.0 bar.`
+    : p.low < 1.5
+    ? `This profile asks for ${fmt(p.low)} bar early on. A plumbed machine cannot go below its line pressure: the pump switches off and the stage runs at line pressure. A regulator set to about 1.2 to 1.5 bar keeps it close to the design.`
+    : `An early stage works at ${fmt(p.low)} bar. If your line pressure is higher, the stage ends early. A regulator set to about 1.2 to 1.5 bar fixes this.`}</p>`;
   return `<a class="back" href="#guide">← Back to the guide</a>
   <section class="phead" ${famStyle(p)}>
     <span class="tag">${esc(p.cat)} family</span>
@@ -406,7 +408,8 @@ function viewAbout() {
       <li>Numbered bands on a chart are the stages. They match the stage list under it.</li>
     </ul>
     <h2>Plumbed machines</h2>
-    <p>Mains water pressure is often 3 bar or more. Profiles with a gentle, low-pressure first stage cannot go below your line pressure, so that stage is skipped or rushed. An inline pressure regulator set to 2.0 to 2.5 bar helps, with Line pressure set to Auto in Settings, Machine &amp; water.</p>
+    <p>Mains water pressure is often 3 bar or more. Profiles with a gentle, low-pressure first stage cannot go below your line pressure, so when a stage asks for less, the pump switches off and the puck sees line pressure. The soak is firmer and low pressure exits trip early.</p>
+    <p>The YOUmod developer advises an inline pressure regulator set to about 1.2 to 1.5 bar, with Line pressure set to Auto in Settings, Machine &amp; water. If you keep the regulator at 2 bar or more, shorten the soak on low-pressure profiles and raise any pressure exit that sits below your line pressure. Filter Pour-Over works at 0.8 bar and is best in tank mode.</p>
     <h2>Where the information comes from</h2>
     <ul class="list">
       <li>Stage data, temperatures and limits are taken from the YOUmod Preset Library as published in December 2026. Later firmware releases may change them. The profile shown on your machine is always the reference.</li>
