@@ -306,7 +306,7 @@ function tasteBox(p) {
   if (!t) return `<p class="note">Tap how the shot tasted to see what to change next.</p>`;
   if (t === "good") return `<div class="fix good"><p><b>Keep the recipe and the grind as they are.</b></p><p class="note">To keep this profile on the machine, tap Save in its Library preview.</p></div>`;
   return `<div class="fix"><p><b>Try these in order. Change one thing per shot.</b></p><ol>${TASTE[t][1].map(x => `<li>${x}</li>`).join("")}</ol>
-    <p class="note"><b>For ${esc(p.name)}:</b> ${esc(p.dial)}</p></div>`;
+    ${t === "short" ? "" : `<p class="note"><b>For ${esc(p.name)}:</b> ${esc(p.dial)}</p>`}</div>`;
 }
 function viewProfile(p) {
   const y = yieldText(p.ratio, S.dose);
