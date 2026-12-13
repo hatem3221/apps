@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="g" cx="70%" cy="28%" r="90%"><stop offset="0" stop-color="#6a3513"/><stop offset=".5" stop-color="#321a0c"/><stop offset="1" stop-color="#180d06"/></radialGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#g)"/>
+  <!-- pressure curve: soak, rise, peak, long decline -->
+  <path d="M104,262 H178 L212,138 H262 L408,226" fill="none" stroke="#f08f4e" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="408" cy="226" r="24" fill="#f6ead6"/>
+  <!-- cup -->
+  <path d="M140,312 H348 L332,400 Q327,426 300,426 H188 Q161,426 156,400 Z" fill="#f6ead6"/>
+  <path d="M344,330 Q404,326 398,366 Q392,398 334,394" fill="none" stroke="#f6ead6" stroke-width="22" stroke-linecap="round"/>
+  <path d="M166,340 H322" stroke="#c4560f" stroke-width="12" stroke-linecap="round"/>
+</svg>
