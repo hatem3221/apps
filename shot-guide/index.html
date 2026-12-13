@@ -299,6 +299,7 @@ const TASTE = {
   bitter: ["Bitter, harsh", ["Stop a few grams earlier.", "Lower the temperature 1 to 2 °C.", "Grind coarser."]],
   thin: ["Thin, watery", ["Grind finer.", "Add 0.5 g of coffee.", "Shorten the ratio."]],
   dry: ["Dry, rough", ["Stop earlier.", "Improve puck prep.", "Try a 6 bar profile."]],
+  short: ["Ended early, cup too light", ["Grind coarser, two or three steps. The coffee flowed too slowly to reach the yield before the profile's timers ran out.", "Keep the dose and the yield target the same.", "Pull again. Go coarser until the cup reaches the yield within the time on this card."]],
 };
 function tasteBox(p) {
   const t = S.taste[p.slug];
@@ -347,6 +348,7 @@ function viewProfile(p) {
     <div class="panel">
       <p class="watch">${esc(p.dial)}</p>
       <p class="note">Aim for ${esc(p.time)} in total. Times are guides; taste decides.</p>
+      <p class="note"><b>The stages run on timers.</b> If the shot ends before the cup reaches your yield, the grind is too fine for this profile: grind coarser. A grind dialled in for a 9 bar profile is often too fine for a 6 bar one.</p>
       <div class="plot">${chart(p)}
         <div class="legend"><span><i></i>pressure, bar</span><span><i class="f"></i>flow, ml/s</span><span><i class="d"></i>cap</span></div></div>
       <p class="note">The chart shows what the machine aims for, not a real shot. Stages are drawn at their time limits, and many end sooner.</p>
