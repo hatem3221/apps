@@ -177,6 +177,7 @@ details summary{cursor:pointer;font-weight:600;font-size:15px;padding:4px 0}
 @media (prefers-reduced-motion:no-preference){
   .chip,.pick,.tabs a{transition:background-color .12s,border-color .12s,color .12s}
 }
+.qhint{margin:-4px 0 0;font-size:13px;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -204,7 +205,7 @@ try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (
 S.q = ""; S.taste = {};
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify({roast: S.roast, goal: S.goal, issue: S.issue, dose: S.dose})); } catch (e) {} };
 
-const VERSION = "1.3";
+const VERSION = "1.3.1";
 // ---- shared pieces ----
 const ROASTS = {light: [0, 1, "Light"], medlight: [2, 2, "Medium-light"], medium: [3, 3, "Medium"], meddark: [4, 4, "Medium-dark"], dark: [5, 5, "Dark"]};
 if (!ROASTS[S.roast]) S.roast = "medium";
@@ -255,7 +256,7 @@ function chart(p) {
 
 // ---- Guide me ----
 const GOALS = [["espresso", "Straight espresso", "Short and concentrated, around 1:2"], ["milk", "Milk drink", "Cappuccino, flat white, latte"], ["long", "Long, lighter cup", "1:3 to 1:5, between espresso and filter"], ["filter", "Filter-style mug", "1:8 to 1:10, a full mug from a coarse grind"]];
-const ISSUES = [["none", "Nothing special", "Fresh beans, and a grinder you can adjust in small steps"], ["new", "New to espresso, or a basic grinder", "Still learning puck prep, or the grinder moves in big steps"], ["chan", "Shots keep channeling", "Spurts or uneven streams; shots run fast and taste sour and bitter at once"], ["old", "Old beans that gush", "Well past the roast date: shots run fast with thin, pale crema"], ["flat", "Large flat-burr grinder", "Flat burrs of about 64 mm and up: 64, 75, 83 or 98 mm"]];
+const ISSUES = [["none", "None of these", "Fresh beans, shots behaving normally. Pick by roast and drink only"], ["new", "New to espresso, or a basic grinder", "Still learning puck prep, or the grinder moves in big steps"], ["chan", "Shots keep channeling", "Spurts or uneven streams; shots run fast and taste sour and bitter at once"], ["old", "Old beans that gush", "Well past the roast date: shots run fast with thin, pale crema"], ["flat", "Large flat-burr grinder", "Flat burrs of about 64 mm and up: 64, 75, 83 or 98 mm"]];
 const HEAD = {dark: "For dark roasts", meddark: "For medium-dark roasts", medlight: "For medium-light roasts", medium: "For a classic medium-roast espresso", light_easy: "Light roast, the easy way", light_max: "Light roast, maximum flavour",
   long: "For a long, lighter cup", filter: "For filter-style coffee", milk: "For milk drinks", new: "Forgiving profiles to learn on", chan: "To stop channeling", old: "For old beans that gush", flat: "For large flat-burr grinders"};
 function groupsFor() {
@@ -286,7 +287,7 @@ function viewGuide() {
     <p class="lead">Tell it your coffee and your drink. It picks the profiles to start with, then walks you through the shot.</p></section>
   <section class="q"><h2><b>1</b>What roast is in the grinder?</h2>${chipRow("roast", [["light", "Light", "Light brown, no oil. Sharp, bright acidity and a lighter body"], ["medlight", "Med-Light", "Moderately light brown, dry. Bright, sweet acidity"], ["medium", "Medium", "Medium brown, dry. Balanced acidity, fuller body"], ["meddark", "Med-Dark", "Rich brown, a few oil droplets. Chocolate, muted acidity"], ["dark", "Dark", "Deep brown to black, oily. Bittersweet and roasty"]])}</section>
   <section class="q"><h2><b>2</b>What are you making?</h2>${chipRow("goal", GOALS)}</section>
-  <section class="q"><h2><b>3</b>Anything getting in the way?</h2>${chipRow("issue", ISSUES)}</section>
+  <section class="q"><h2><b>3</b>Does any of this apply to you?</h2><p class="qhint">These put special profiles on top. If none fit, leave it on None of these.</p>${chipRow("issue", ISSUES)}</section>
   <section class="results" aria-live="polite">
     ${g.main.map((k, i) => group(k, i === 0)).join("")}
     ${g.alt.length ? `<p class="eyebrow" style="margin-top:14px">Once that is sorted, for your coffee and drink</p>${g.alt.map(k => group(k, false)).join("")}` : ""}
@@ -414,6 +415,7 @@ function viewAbout() {
     <p>The YOUmod developer advises an inline pressure regulator set to about 1.2 to 1.5 bar, with Line pressure set to Auto in Settings, Machine &amp; water. If you keep the regulator at 2 bar or more, shorten the soak on low-pressure profiles and raise any pressure exit that sits below your line pressure. Filter Pour-Over works at 0.8 bar and is best in tank mode.</p>
     <h2>What's new</h2>
     <ul class="list">
+      <li><b>Version 1.3.1</b> Question 3 reworded so it is clear you can skip it.</li>
       <li><b>Version 1.3</b> Five roast levels instead of three: medium-light and medium-dark added to Guide me and to the All profiles filter. Roast descriptions and the new starting picks follow published sources.</li>
       <li><b>Version 1.2</b> Plumbed-machine notes rewritten to follow the YOUmod developer's line-pressure advice.</li>
       <li><b>Version 1.1</b> App icon for the home screen. A new "Ended early, cup too light" fix, and a note that stages run on timers.</li>
