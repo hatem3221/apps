@@ -205,7 +205,7 @@ try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (
 S.q = ""; S.taste = {};
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify({roast: S.roast, goal: S.goal, issue: S.issue, dose: S.dose, fdose: S.fdose})); } catch (e) {} };
 
-const VERSION = "1.4.1";
+const VERSION = "1.5";
 // ---- shared pieces ----
 const ROASTS = {light: [0, 1, "Light"], medlight: [2, 2, "Medium-light"], medium: [3, 3, "Medium"], meddark: [4, 4, "Medium-dark"], dark: [5, 5, "Dark"]};
 if (!ROASTS[S.roast]) S.roast = "medium";
@@ -296,20 +296,48 @@ function viewGuide() {
 }
 
 // ---- Profile brew card ----
-const TASTE = {
-  good: ["Just right", null],
-  sour: ["Sour, sharp", ["Grind finer.", "Pull a few grams longer.", "Raise the temperature 1 to 2 °C."]],
-  bitter: ["Bitter, harsh", ["Stop a few grams earlier.", "Lower the temperature 1 to 2 °C.", "Grind coarser."]],
-  thin: ["Thin, watery", ["Grind finer.", "Add 0.5 g of coffee.", "Shorten the ratio."]],
-  dry: ["Dry, rough", ["Stop earlier.", "Improve puck prep.", "Try a 6 bar profile."]],
-  short: ["Ended early, cup too light", ["Grind coarser, two or three steps. The coffee flowed too slowly to reach the yield before the profile's timers ran out.", "Keep the dose and the yield target the same.", "Pull again. Go coarser until the cup reaches the yield within the time on this card."]],
+const COACH = "https://github.com/heytchap/YOUmod/discussions/new?category=shot-coach";
+const GOOD = {
+  good: ["Just right", "Keep the recipe and the grind as they are."],
+  bright: ["Bright, sweet", "That is good acidity, not a fault. Keep the recipe and the grind as they are."]
 };
+const isLight = p => S.roast === "light" || S.roast === "medlight" || p.rr[1] <= 2;
+const topRatio = p => Math.max(0, ...[...p.ratio.matchAll(/1:(\d+(?:\.\d+)?)/g)].map(m => parseFloat(m[1])));
+const peakBar = p => Math.max(0, ...[...p.peak.matchAll(/\d+(?:\.\d+)?/g)].map(m => parseFloat(m[0])));
+// Each entry: [label, steps, closing note]. Filter brews get their own set.
+function tasteSet(p) {
+  if (p.pulse) return {
+    stall: ["Pressure climbed, slow drip", ["Grind coarser. At 0.6 bar or more the bed is stalling.", "Check the paper: wet, flat and centred at the bottom of the basket.", "Do not tamp, and keep the dose at 15 to 16 g."]],
+    fast: ["Drained too fast", ["Grind finer. Under 2 minutes is too fast.", "Level the bed before you lock in, so water does not find one easy path."]],
+    sour: ["Sour, sharp", ["Grind finer.", "Raise the temperature 1 to 2 °C."], "Sweet, fruity acidity is normal in a light roast filter. Only fix it if it is sharp, with no sweetness."],
+    bitter: ["Bitter or dry", ["Grind coarser.", "Lower the temperature 1 to 2 °C."]],
+    weak: ["Weak, watery", ["Add 0.5 g of coffee, up to 16 g. The water stays the same, so the cup gets stronger.", "Grind a little finer."]]
+  };
+  const six = peakBar(p) > 6.5 ? ["Try a 6 bar profile, such as Default 6-Bar."] : [];
+  const sour = isLight(p)
+    ? [...(topRatio(p) >= 3 ? [] : ["Pull 4 to 6 g longer, up to about 1:3."]), "Raise the temperature 1 to 2 °C.", "Then grind a little finer."]
+    : ["Grind finer.", "Pull a few grams longer.", "Raise the temperature 1 to 2 °C."];
+  const cap = Math.max(110, Math.ceil((topRatio(p) * S.dose + 60) / 10) * 10);
+  return {
+    sour: ["Sour, sharp", sour, (isLight(p) ? "Light roasts often need more water or heat before a finer grind. " : "") + "If the shot ran very slowly, or also felt dry, use Sour and dry instead."],
+    sourdry: ["Sour and dry", ["Stir the grounds well with a WDT tool and tamp level. This taste usually means water found a weak spot in the puck.", "If the shot also ran slowly, grind slightly coarser.", ...six], "Do not grind finer first. It can make this worse."],
+    bitter: ["Bitter, harsh", ["Stop a few grams earlier.", "Lower the temperature 1 to 2 °C.", "Grind coarser."]],
+    thin: ["Thin, watery", ["Grind finer.", "Add 0.5 g of coffee.", "Shorten the ratio."]],
+    dry: ["Dry, rough", ["Stop 3 to 4 g earlier.", "Improve puck prep.", ...six]],
+    stop: ["Stopped at the wrong weight", [
+      `<b>Volume.</b> With a linked scale, raise Stop volume to about ${cap} ml. Without one, Stop volume is what ends the shot: adjust it in small steps until the cup is right.`,
+      "<b>Time or Done.</b> The timers ran out first. Grind coarser, two or three steps. Keep the dose and target the same.",
+      "<b>Weight.</b> Check Target weight in the profile's Extraction parameters, and that Override profiles is off."], "", "Find the stop reason at the top left of the shot screen, then:"]
+  };
+}
 function tasteBox(p) {
-  const t = S.taste[p.slug];
-  if (!t) return `<p class="note">Tap how the shot tasted to see what to change next.</p>`;
-  if (t === "good") return `<div class="fix good"><p><b>Keep the recipe and the grind as they are.</b></p><p class="note">To keep this profile on the machine, tap Save in its Library preview.</p></div>`;
-  return `<div class="fix"><p><b>Try these in order. Change one thing per shot.</b></p><ol>${TASTE[t][1].map(x => `<li>${x}</li>`).join("")}</ol>
-    ${t === "short" ? "" : `<p class="note"><b>For ${esc(p.name)}:</b> ${esc(p.dial)}</p>`}</div>`;
+  const t = S.taste[p.slug], set = tasteSet(p);
+  if (GOOD[t]) return `<div class="fix good"><p><b>${GOOD[t][1]}</b></p><p class="note">To keep this profile on the machine, tap Save in its Library preview.</p></div>`;
+  if (!set[t]) return `<p class="note">Tap what happened to see what to change next.</p>`;
+  const [, steps, note, lead] = set[t];
+  return `<div class="fix"><p><b>${lead || "Try these in order. Change one thing per shot."}</b></p><ol>${steps.map(x => `<li><span>${x}</span></li>`).join("")}</ol>
+    ${note ? `<p class="note">${note}</p>` : ""}
+    ${p.pulse || t === "stop" || t === "sourdry" ? "" : `<p class="note"><b>For ${esc(p.name)}:</b> ${esc(p.dial)}</p>`}</div>`;
 }
 function viewProfile(p) {
   const y = p.pulse ? "about 240 g" : yieldText(p.ratio, S.dose);
@@ -356,7 +384,8 @@ function viewProfile(p) {
     <div class="panel">
       <p class="watch">${esc(p.dial)}</p>
       <p class="note">Aim for ${esc(p.time)} in total. Times are guides; taste decides.</p>
-      ${p.pulse ? "" : `<p class="note"><b>The stages run on timers.</b> If the shot ends before the cup reaches your yield, the grind is too fine for this profile: grind coarser. A grind dialled in for a 9 bar profile is often too fine for a 6 bar one.</p>`}
+      ${p.pulse ? "" : `<p class="note"><b>The stages run on timers.</b> If the timers end the shot before the cup reaches your yield, the grind is too fine for this profile: grind coarser. A grind dialled in for a 9 bar profile is often too fine for a 6 bar one.</p>`}
+      <p class="note"><b>Machine asks you to wait?</b> The last 1 to 2 °C of group heating can take 30 to 50 seconds. A 3 to 5 second flush before you lock in closes the gap in about 8.</p>
       <div class="plot">${chart(p)}
         <div class="legend"><span><i></i>pressure, bar</span><span><i class="f"></i>flow, ml/s</span><span><i class="d"></i>cap</span></div></div>
       <p class="note">The chart shows what the machine aims for, not a real shot. ${p.pulse ? "The pours end on water volume, so the real length depends on your grind." : "Stages are drawn at their time limits, and many end sooner."}</p>
@@ -368,10 +397,11 @@ function viewProfile(p) {
 
   <section class="step"><div class="n">4</div><div><h2>Taste and adjust</h2>
     <div class="panel">
-      <div class="chips" role="group" aria-label="How did it taste?">${Object.entries(TASTE).map(([k, v]) =>
+      <div class="chips" role="group" aria-label="How did it taste?">${Object.entries({...GOOD, ...tasteSet(p)}).map(([k, v]) =>
         `<button class="chip" type="button" data-taste="${k}" aria-pressed="${S.taste[p.slug] === k}">${v[0]}</button>`).join("")}</div>
       ${tasteBox(p)}
       <p class="note">On YOUmod, the Shot Coach page after each shot also gives a verdict and a next step. Set your grinder burrs and roast level in Settings, Brewing, Pro mode, so its advice fits your coffee.</p>
+      <p class="note"><b>Still stuck?</b> <a href="${COACH}" target="_blank" rel="noopener">Ask the online Shot Coach</a>. Post your recipe and a photo of the Shot Summary screen, and it replies with next steps. It needs a GitHub account, and posts are public.</p>
     </div>
   </div></section>`;
 }
@@ -437,6 +467,7 @@ function viewAbout() {
       <li><b>The global weight wins</b> only when it is set and Override profiles is on. It then applies to every profile, including the filter ones, so switch it off before a filter brew.</li>
     </ul>
     <p>The machine shows which one is in force in a line under Override profiles.</p>
+    <p>Stop volume is a separate limit, and it can end a shot before the weight does. With a linked scale, the developer's advice is to set the target weight in the profile and keep the volume limit generous: 110 to 130 ml for a normal espresso, or the target plus about 60 ml. Without a scale, the volume is what stops the shot.</p>
     <h2>Notes from the YOUmod thread</h2>
     <ul class="list">
       <li><b>Grind is almost always the issue.</b> The developer's advice when a profile behaves oddly is to grind finer first, even when the grind already seems fine. Several presets were designed for a finer grind than people expect.</li>
@@ -444,8 +475,11 @@ function viewAbout() {
       <li><b>Editing a preset saves a copy.</b> The developer says the built-in presets cannot be overwritten.</li>
       <li><b>Pressure is measured before the group.</b> A community member points out that a small orifice sits between the sensor and the puck, so at fast flows the reading can be up to about 1 bar higher than the puck sees. At slow flows the difference is close to zero.</li>
     </ul>
+    <h2>Ask the Shot Coach online</h2>
+    <p>The developer runs a Shot Coach on GitHub. Post your recipe and a photo of the Shot Summary screen, and an AI coach replies. It knows things this guide does not cover, such as Smart Brew and the numbers from your own shot. It needs a GitHub account, and posts are public. <a href="${COACH}" target="_blank" rel="noopener">Open the Shot Coach form</a>.</p>
     <h2>What's new</h2>
     <ul class="list">
+      <li><b>Version 1.5</b> The filter cards have their own fixes: pressure climbing, draining too fast, weak. New on the espresso cards: Sour and dry, Bright and sweet, and Stopped at the wrong weight, which replaces Ended early. For light roasts, the sour fix now starts with a longer shot and more heat. Also a note on waiting for the group to heat, and a link to the online Shot Coach.</li>
       <li><b>Version 1.4.1</b> The two Pulse filter cards now open at the developer's 15.5 g dose and show about 240 g of filter coffee out, instead of the espresso dose.</li>
       <li><b>Version 1.4</b> Updated to the YOUmod v0.6.4e library: 47 profiles. Filter Pour-Over now uses the new Pulse pour, and 4:6 Sweet Filter is new, both with the basket setup the developer posted. Charts show the pulses. Decent Blooming's grind advice follows his notes. About has three new sections: filter coffee on the YOU, which stop weight wins, and notes from the YOUmod thread.</li>
       <li><b>Version 1.3.1</b> Question 3 reworded so it is clear you can skip it.</li>
@@ -458,7 +492,8 @@ function viewAbout() {
     <ul class="list">
       <li>Stage data, temperatures and limits are taken from the YOUmod Preset Library as published in December 2026. Later firmware releases may change them. The profile shown on your machine is always the reference.</li>
       <li>Charts are schematic drawings of the targets, made for this guide. They are not recordings of real shots.</li>
-      <li>The filter setup, the stop-weight rule and the Decent Blooming advice follow the developer's posts and release notes in the Sanremo YOUmod thread on the Espresso Aficionados Discord, December 2026.</li>
+      <li>The filter setup, the stop-weight and stop-volume rules, the group heating times and the Decent Blooming advice follow the developer's posts and release notes in the Sanremo YOUmod thread on the Espresso Aficionados Discord, December 2026.</li>
+      <li>The taste fixes added in version 1.5 follow the Shot Coach notes in the YOUmod repository. The preset library was checked against v0.6.5b and has not changed since v0.6.4e.</li>
       <li>Roast suggestions, ratios, times and dial-in tips are general guidance based on how these profile styles are normally used. Coffees vary, so treat them as starting points.</li>
       <li>Some dial-in targets for the Decent-family profiles follow the Decent Espresso Profile Guide.</li>
       <li>The five roast levels and their descriptions follow the roast definitions published by Coffee Review, which use Specialty Coffee Association terms.</li>
